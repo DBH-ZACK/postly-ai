@@ -5,33 +5,42 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { name, description, platform, language, tone, type } = req.body || {};
+    const body = req.body || {};
+
+    const name = body.name;
+    const description = body.description;
+    const platform = body.platform || "Instagram";
+    const language = body.language || "English";
+    const tone = body.tone || "Professional";
+    const type = body.type || "Social media post";
 
     if (!name || !description) {
-      return res.status(400).json({ error: "Product details are required." });
+      return res.status(400).json({
+        error: "Product name and description are required."
+      });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      return res.status(500).json({ error: "Missing API configuration." });
+      return res.status(500).json({
+        error: "Gemini API key is missing."
+      });
     }
 
-    const prompt = `
-You are Postly AI, a professional marketing copywriter.
-
-Product: ${name}
-Description: ${description}
-Platform: ${platform}
-Language: ${language}
-Tone: ${tone}
-Content type: ${type}
-
-Create attractive marketing content.
-Use the requested language.
-Do not invent product features, prices or discounts.
-Return only the final content.
-`;
+    const prompt = [
+      "You are Postly AI, a professional marketing copywriter.",
+      "Product: " + name,
+      "Description: " + description,
+      "Platform: " + platform,
+      "Language: " + language,
+      "Tone: " + tone,
+      "Content type: " + type,
+      "Create attractive marketing content.",
+      "Use the requested language.",
+      "Never invent product features or prices.",
+      "Return only the final marketing content."
+    ].join("\n");
 
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
@@ -42,13 +51,11 @@ Return only the final content.
           "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          contents: [{
-            parts: [{ text: prompt }]
-          }],
-          generationConfig: {
-            temperature: 0.8,
-            maxOutputTokens: 1200
-          }
+          contents: [
+            {
+              parts: [{ text: prompt }]
+            }
+          ]
         })
       }
     );
@@ -56,7 +63,7 @@ Return only the final content.
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini error:", data);
+      console.error("Gemini error:", data.error);
       return res.status(502).json({
         error: data.error?.message || "Gemini request failed."
       });
@@ -68,15 +75,18 @@ Return only the final content.
       .trim();
 
     if (!content) {
-      return res.status(502).json({ error: "Empty AI response." });
+      return res.status(502).json({
+        error: "Gemini returned an empty response."
+      });
     }
 
     return res.status(200).json({ content });
 
   } catch (error) {
     console.error("Server error:", error);
+
     return res.status(500).json({
-      error: "Server error. Please try again."
+      error: "Internal server error."
     });
   }
 }
