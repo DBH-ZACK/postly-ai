@@ -1,18 +1,15 @@
 ```javascript
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const body = req.body || {};
+    const body = typeof req.body === "string"
+      ? JSON.parse(req.body)
+      : (req.body || {});
 
-    const name = body.name;
-    const description = body.description;
-    const platform = body.platform || "Instagram";
-    const language = body.language || "English";
-    const tone = body.tone || "Professional";
-    const type = body.type || "Social media post";
+    const { name, description, platform, language, tone, type } = body;
 
     if (!name || !description) {
       return res.status(400).json({
@@ -32,14 +29,13 @@ export default async function handler(req, res) {
       "You are Postly AI, a professional marketing copywriter.",
       "Product: " + name,
       "Description: " + description,
-      "Platform: " + platform,
-      "Language: " + language,
-      "Tone: " + tone,
-      "Content type: " + type,
-      "Create attractive marketing content.",
-      "Use the requested language.",
+      "Platform: " + (platform || "Instagram"),
+      "Language: " + (language || "English"),
+      "Tone: " + (tone || "Professional"),
+      "Content type: " + (type || "Social media post"),
+      "Create engaging marketing content.",
       "Never invent product features or prices.",
-      "Return only the final marketing content."
+      "Return only the final content."
     ].join("\n");
 
     const response = await fetch(
@@ -51,11 +47,7 @@ export default async function handler(req, res) {
           "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          contents: [
-            {
-              parts: [{ text: prompt }]
-            }
-          ]
+          contents: [{ parts: [{ text: prompt }] }]
         })
       }
     );
@@ -63,9 +55,9 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini error:", data.error);
+      console.error("Gemini error:", data);
       return res.status(502).json({
-        error: data.error?.message || "Gemini request failed."
+        error: data.error?.message || "Gemini API failed."
       });
     }
 
@@ -76,18 +68,18 @@ export default async function handler(req, res) {
 
     if (!content) {
       return res.status(502).json({
-        error: "Gemini returned an empty response."
+        error: "Empty AI response."
       });
     }
 
     return res.status(200).json({ content });
 
   } catch (error) {
-    console.error("Server error:", error);
+    console.error("Postly AI error:", error);
 
     return res.status(500).json({
-      error: "Internal server error."
+      error: error.message || "Internal server error."
     });
   }
-}
+};
 ```
