@@ -111,35 +111,68 @@ Create captions, ads, hashtags and more in seconds.</p>
 
 <footer>© 2026 Postly AI. Create smarter. Grow faster.</footer>
 
+```html
 <script>
-function generateContent(){
-const name=document.getElementById('name').value.trim();
-const description=document.getElementById('description').value.trim();
-const platform=document.getElementById('platform').value;
-const language=document.getElementById('language').value;
-const tone=document.getElementById('tone').value;
-const type=document.getElementById('type').value;
+async function generateContent() {
+    const name = document.getElementById('name').value.trim();
+    const description = document.getElementById('description').value.trim();
+    const platform = document.getElementById('platform').value;
+    const language = document.getElementById('language').value;
+    const tone = document.getElementById('tone').value;
+    const type = document.getElementById('type').value;
 
-if(!name||!description){
-alert("Please enter your product name and description.");
-return;
+    if (!name || !description) {
+        alert("Please enter your product name and description.");
+        return;
+    }
+
+    const button = document.querySelector('.generate');
+    const result = document.getElementById('result');
+    const output = document.getElementById('output');
+
+    button.disabled = true;
+    button.textContent = "✨ Generating...";
+    result.style.display = "block";
+    output.textContent = "Postly AI is creating your content. Please wait...";
+
+    try {
+        const response = await fetch('/api/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                name,
+                description,
+                platform,
+                language,
+                tone,
+                type
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Generation failed.");
+        }
+
+        output.textContent = data.content;
+
+    } catch (error) {
+        output.textContent = "Error: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "✦ Generate Content";
+    }
 }
 
-const templates={
-English:`Discover ${name}!\n\n${description}\n\nReady to experience the difference? Discover it today!\n\n#${name.replace(/\s+/g,'')} #NewProduct #ShopNow`,
-French:`Découvrez ${name} !\n\n${description}\n\nPrêt à faire la différence ? Découvrez-le dès aujourd'hui !\n\n#NouveauProduit #Shopping #Découverte`,
-Arabic:`اكتشف ${name}!\n\n${description}\n\nهل أنت مستعد لتجربة شيء مميز؟ اكتشفه اليوم!\n\n#منتجات #تسوق #جديد`
-};
+function copyContent() {
+    const content = document.getElementById('output').textContent;
 
-document.getElementById('output').textContent=
-templates[language]+`\n\nPlatform: ${platform}\nTone: ${tone}\nType: ${type}`;
-
-document.getElementById('result').style.display='block';
-}
-
-function copyContent(){
-navigator.clipboard.writeText(document.getElementById('output').textContent);
-alert("Content copied!");
+    navigator.clipboard.writeText(content)
+        .then(() => alert("Content copied!"))
+        .catch(() => alert("Unable to copy content."));
 }
 </script>
 </body>
